@@ -111,7 +111,7 @@ const requireJob = async (req, project) => {
   return job
 }
 app.use((req, res, next) => {
-  req.headers['x-caption-client-ip'] = req.ip
+  if (req.get('Host') !== new URL(baseURL).host) return res.status(403).json({error:'Open the configured localhost URL.'})
   const assetSource = 'https://res.cloudinary.com'
   res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'DENY', 'Content-Security-Policy': `default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: ${assetSource}; media-src 'self' blob: ${assetSource}; font-src 'self' ${assetSource}; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'` })
   res.set('Content-Security-Policy',res.get('Content-Security-Policy')+`; connect-src 'self' ${assetSource}`)
