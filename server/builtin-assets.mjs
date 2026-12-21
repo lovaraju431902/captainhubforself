@@ -5,6 +5,7 @@ import {GetObjectCommand, HeadObjectCommand, GetBucketCorsCommand, PutBucketCors
 import {getSignedUrl} from '@aws-sdk/s3-request-presigner'
 import {baseURL,driver,root} from './config.mjs'
 
+import {cloudAssetUrl} from './cloudinary-assets.mjs'
 import {buildBuiltinIndex,mime} from './builtin-asset-index.mjs'
 
 const client = driver === 'r2' ? new S3Client({region:'auto',
@@ -64,6 +65,8 @@ export async function serveBuiltinAsset(req,res,next){
   const {files}=await catalog()
   const asset=files[route]
   if(!asset)return next()
+  const cloudUrl=req.query.local==='1'?undefined:await cloudAssetUrl(asset.key)
+  if(cloudUrl)return res.set('Cache-Control','private, max-age=300').redirect(307,cloudUrl)
   if(!client||req.query.local==='1'||!await hasPublishedBuiltins())return res.sendFile(path.join(root,asset.file),{maxAge:'1d'})
   const id=asset.key+':'+req.method
   let link=signed.get(id)

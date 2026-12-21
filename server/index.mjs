@@ -5,12 +5,9 @@ import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises'
 import { z } from 'zod'
-import { fromNodeHeaders, toNodeHandler } from 'better-auth/node'
-import { auth, db, googleReady, postgres } from './db.mjs'
-import { debitCredits, installBilling, razorpayWebhook, refundJobCredits } from './billing.mjs'
+import { db, localWorkspace, postgres } from './db.mjs'
+import { debitCredits, refundJobCredits } from './billing.mjs'
 import { jobCredits } from '../shared/billing.mjs'
-import { installAdmin } from './admin.mjs'
-import { hasAdminAccess } from './admin-access.mjs'
 import {AIError, aiCached, aiOptions, cloudSpeech} from './ai.mjs'
 import { baseURL, cloudCaptions, foregroundMaskVersion, foregroundModel, previousForegroundMaskVersion, localCaptions, localTelugu, maxUpload, production, root, runtime } from './config.mjs'
 import { AppError, audioPeaks, inScratch, normalize, normalizeTimelineAsset, openAI, removeImageBackground } from './media.mjs'
@@ -115,23 +112,15 @@ const requireJob = async (req, project) => {
 }
 app.use((req, res, next) => {
   req.headers['x-caption-client-ip'] = req.ip
-  const assetSource = 'https://*.r2.cloudflarestorage.com'
+  const assetSource = 'https://res.cloudinary.com'
   res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'DENY', 'Content-Security-Policy': `default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: ${assetSource}; media-src 'self' blob: ${assetSource}; font-src 'self' ${assetSource}; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'` })
-  if (['/billing','/billing.html','/dashboard','/dashboard/'].includes(req.path)) {
-    res.set('Content-Security-Policy',res.get('Content-Security-Policy')+`; script-src 'self' https://checkout.razorpay.com; frame-src https://*.razorpay.com; connect-src 'self' https://*.razorpay.com ${assetSource}`)
-  } else res.set('Content-Security-Policy',res.get('Content-Security-Policy')+`; connect-src 'self' ${assetSource}`)
+  res.set('Content-Security-Policy',res.get('Content-Security-Policy')+`; connect-src 'self' ${assetSource}`)
   next()
 })
-app.get('/api/auth/error', (req, res, next) => {
-  if (req.query.error !== 'state_mismatch') return next()
-  res.redirect(303, '/studio?action=account&error=state_mismatch')
-})
-app.all('/api/auth/*splat', toNodeHandler(auth))
-app.post('/api/billing/webhook',express.raw({type:'application/json',limit:'256kb'}),razorpayWebhook)
 app.patch('/api/projects/:id',express.json({limit:'10mb'}))
 app.use('/api', express.json({ limit: '6mb' }))
 app.get('/api/config', (req, res) => res.json({
-  google: googleReady,
+  google: false,
   fastExport: true,
   timelineMedia: true,
   captions: cloudSpeech ? 'cloud' : aiOptions.provider==='local' && (localCaptions || localTelugu) ? 'local' : null,
@@ -143,15 +132,13 @@ app.get('/api/config', (req, res) => res.json({
 }))
 app.use('/api', async (req, res, next) => {
   if (['POST', 'PATCH', 'PUT', 'DELETE'].includes(req.method) && req.get('Origin') !== baseURL) throw new AppError(403, 'The request origin was rejected.')
-  const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) })
-  if (!session) throw new AppError(401, 'Sign in to continue.')
-  req.user = session.user
-  req.isAdmin = await hasAdminAccess(session.user,session.session)
+  req.user = await localWorkspace()
+  req.isAdmin = true
   res.set('Cache-Control', 'private, no-store')
   next()
 })
-installBilling(app)
-installAdmin(app)
+app.get('/api/auth/get-session',(req,res)=>res.json({user:req.user}))
+app.get('/api/billing',(req,res)=>res.json({balance:0,unlimitedCredits:true,checkoutReady:false,account:{name:req.user.name}}))
 const imageMatteRequests=new Set()
 app.post('/api/image-matte',async(req,res)=>{
   const {image}=z.object({image:z.string().max(2_000_000)
@@ -534,10 +521,11 @@ app.get('/api/projects/:id/jobs/:job/download', async (req, res) => {
 })
 app.use('/api', (req, res) => res.status(404).json({ error: 'Endpoint not found.' }))
 app.use(serveBuiltinAsset)
+app.get(['/billing.html','/admin.html','/deploy-guide.html'],(_req,res)=>res.redirect('/projects'))
 app.use(express.static(path.join(root, 'dist')))
 app.get(['/studio', projectPagePattern], (req, res) => res.sendFile(path.join(root, 'dist', 'studio.html')))
 app.get('/projects', (req, res) => res.sendFile(path.join(root, 'dist', 'projects.html')))
-app.get(['/billing','/dashboard'], (req,res)=>res.sendFile(path.join(root,'dist','billing.html')))
+app.get(['/billing','/dashboard','/admin'],(_req,res)=>res.redirect('/projects'))
 app.get('/admin',(req,res)=>res.sendFile(path.join(root,'dist','admin.html')))
 app.get('/deploy-guide',(req,res)=>res.sendFile(path.join(root,'dist','deploy-guide.html')))
 app.get('/', (req, res) => res.status(503).send('Build the Caption Studio frontend with npm run build.'))

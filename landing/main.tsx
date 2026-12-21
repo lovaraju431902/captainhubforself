@@ -12,7 +12,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { TemplateGallery } from './template-gallery'
 import { stageReel } from '../shared/reel-handoff.mjs'
 import { projectIdFromLocation } from '../shared/project-route.mjs'
-import { pricingCards, pricingFeatures } from '../shared/billing.mjs'
 import '../web/pricing.css'
 import './theme.css'
 import './page.css'
@@ -22,8 +21,8 @@ import { observePreview } from '../web/visible-previews.mjs'
 
 const studio = '/studio'
 const newReel = `${studio}?action=reel`
-const account = `${studio}?action=account`
-const navigation = [['Templates', '#templates'], ['Features', '#features'], ['How it works', '#workflow'], ['Pricing','#pricing'], ['FAQ', '#faq']]
+const account = studio
+const navigation = [['Templates', '#templates'], ['Features', '#features'], ['How it works', '#workflow'], ['FAQ', '#faq']]
 const reveal = { initial:{opacity:0,y:22}, whileInView:{opacity:1,y:0}, viewport:{once:true,amount:.12} } as const
 const heroLooks = [
   {id:'editorial', name:'Editorial', photo:0, lead:'Make it', impact:'matter.'},
@@ -37,7 +36,7 @@ const steps = [
 ]
 
 const faqs = [
-  ['Can I try it without an account?', 'Yes. Preview every template on this page. Sign in to edit and save your own clips.'],
+  ['Can I try it without an account?', 'Yes. Open the editor to edit and save clips in your local workspace.'],
   ['Which video files can I bring?', 'MP4, MOV, M4V, WebM, and MKV are supported, with a 150 MB upload limit and a maximum video length of 15 minutes.'],
   ['Can I caption a video in another language?', 'Yes. Choose a caption language or generate another track. Options include native-script subtitles as well as romanized styles such as Hinglish, Tanglish, and Tenglish. Available generation options depend on the server configuration.'],
   ['What can I download?', 'Download an SRT subtitle file or an MP4 with styled, animated captions in 2K, 1080p, or 720p.'],
@@ -189,7 +188,7 @@ function Landing() {
       <Wordmark/>
       <nav id="landing-links" aria-label="Main navigation" data-open={menuOpen}>{navigation.map(([label,href]) => <a key={label} href={href} onClick={()=>setMenuOpen(false)}>{label}</a>)}</nav>
       <div className="landing-actions">
-        <Button variant="outline" asChild><a href={signedIn ? '/projects' : account}>{signedIn ? 'My projects' : 'Sign in'} <ArrowUpRight data-icon="inline-end"/></a></Button>
+        <Button variant="outline" asChild><a href={signedIn ? '/projects' : account}>{signedIn ? 'My projects' : 'Open editor'} <ArrowUpRight data-icon="inline-end"/></a></Button>
         <Button id="landing-menu-toggle" variant="outline" size="icon" type="button" aria-controls="landing-links" aria-expanded={menuOpen} aria-label={menuOpen ? 'Close menu' : 'Open menu'} onClick={()=>setMenuOpen(!menuOpen)}>{menuOpen ? <X/> : <Menu/>}</Button>
       </div>
     </header>
@@ -212,12 +211,6 @@ function Landing() {
         <div className="section-heading"><div><p className="eyebrow"><Clapperboard size={15}/> How it works</p><h2>Clip to <em>captioned.</em></h2></div></div>
         <div className="steps">{steps.map(({Icon,title,text}) => <Card key={title} className="gap-0"><CardHeader><div className="step-icon"><Icon size={20}/></div><CardTitle>{title}</CardTitle><CardDescription>{text}</CardDescription></CardHeader></Card>)}</div>
       </motion.section>
-      <motion.section id="pricing" className="shell pricing-section" aria-labelledby="pricing-title" {...reveal}><h2 id="pricing-title">Pricing</h2><p>Start with 10 free credits, then top up whenever you need more.</p><div className="pricing-grid">{pricingCards.map(pack=><article className="price-card" data-plan={pack.id} key={pack.id}>
-        <span className="price-icon" aria-hidden="true">{pack.name[0]}</span>{pack.id==='creator' && <span className="price-badge">Best for creators</span>}
-        <h3>{pack.name}</h3><p>{pack.description}</p><strong>₹{pack.amount/100}</strong><small>{pack.credits} credits · {pack.amount?'one-time pack':'new account'}</small>
-        <ul className="price-features">{pricingFeatures(pack).map(feature=><li key={feature}>{feature}</li>)}</ul>
-        <a className="price-action" href={pack.amount?'/billing?pack='+pack.id:account}>{pack.amount?'Buy credits':'Start free'}</a>
-      </article>)}</div></motion.section>
       <motion.section id="faq" className="shell section-pad faq" {...reveal}>
         <div><p className="eyebrow">FAQ</p><h2>A few <em>answers.</em></h2></div>
         <Accordion type="single" collapsible>{faqs.map(([question, answer]) => <AccordionItem key={question} value={question}><AccordionTrigger>{question}</AccordionTrigger><AccordionContent>{answer}</AccordionContent></AccordionItem>)}</Accordion>

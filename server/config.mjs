@@ -10,7 +10,7 @@ export const production = process.env.NODE_ENV === 'production'
 export const baseURL = new URL(process.env.BETTER_AUTH_URL || 'http://127.0.0.1:3000').origin
 export const adminEmail = (process.env.ADMIN_EMAIL ?? 'lovarajuk431902@gmail.com').trim().toLowerCase()
 export const secret = process.env.BETTER_AUTH_SECRET || (production ? '' : randomBytes(32).toString('hex'))
-export const driver = process.env.STORAGE_DRIVER || (production ? 'r2' : 'local')
+export const driver = process.env.STORAGE_DRIVER || 'local'
 export const maxUpload = 150 * 1024 * 1024
 export const maxDuration = 15 * 60 * 1000
 export const cloudCaptions = Boolean(process.env.OPENAI_API_KEY?.trim())
@@ -32,7 +32,6 @@ export const foregroundMaskVersion = 'person-v2'
 export const previousForegroundMaskVersion = 'person-v1'
 process.env.DATABASE_URL ||= 'file:./studio.db'
 
-if (!secret || secret.length < 32) throw new Error('Set BETTER_AUTH_SECRET to at least 32 characters.')
-if (production && !baseURL.startsWith('https://')) throw new Error('Set BETTER_AUTH_URL to the public HTTPS origin.')
-if (!['local', 'r2'].includes(driver) || (production && driver !== 'r2')) throw new Error('Set STORAGE_DRIVER to r2 in production.')
+if (!['localhost','127.0.0.1'].includes(new URL(baseURL).hostname)) throw new Error('Use a loopback origin for the personal workspace.')
+if (driver !== 'local') throw new Error('Use STORAGE_DRIVER=local for personal project media.')
 
