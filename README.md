@@ -17,7 +17,7 @@ Docker installs the application dependencies with `npm ci`, generates the Postgr
 ## 2. Clone the personal repository
 
 ```powershell
-git clone https://github.com/lovaraju431902/captainhubforself.git
+git clone https://github.com/your-username/captainhub.git
 cd captainhubforself
 Copy-Item .env.example .env
 notepad .env
